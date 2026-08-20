@@ -1,0 +1,252 @@
+---
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout>
+  <main class="px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <section class="flex flex-col items-center justify-center pt-20 sm:pt-24 lg:pt-30">
+      <p class="text-sm sm:text-base">
+        <span class="text-black/50">Tools</span> / Age Calculator
+      </p>
+
+      <h1 class="text-3xl sm:text-4xl font-medium pt-5 text-center">
+        Age Calculator
+      </h1>
+
+      <p class="max-w-2xl mx-auto text-center pt-3 text-sm sm:text-base text-black/70 leading-6">
+        The Age Calculator can determine the age or interval between two dates.
+        The calculated age will be displayed in years, months, weeks, days,
+        hours, minutes, and seconds.
+      </p>
+    </section>
+
+    <!-- Calculator -->
+    <section
+      class="max-w-5xl mx-auto border border-black/10 rounded-xl mt-8 sm:mt-10 mb-10 overflow-hidden"
+    >
+      <div class="grid grid-cols-1 md:grid-cols-3">
+
+        <!-- Input Section -->
+        <div class="md:col-span-1 p-5 sm:p-6 flex flex-col">
+          <div class="space-y-5">
+            <div>
+              <label
+                for="dateOfBirth"
+                class="block text-sm font-medium mb-2"
+              >
+                Date of Birth
+              </label>
+
+              <input
+                id="dateOfBirth"
+                type="date"
+                class="border border-black/15 rounded-lg p-3 w-full outline-none focus:border-blue-500 transition"
+              />
+            </div>
+
+            <div>
+              <label
+                for="ageAtDate"
+                class="block text-sm font-medium mb-2"
+              >
+                Age at the Date of
+              </label>
+
+              <input
+                id="ageAtDate"
+                type="date"
+                class="border border-black/15 rounded-lg p-3 w-full outline-none focus:border-blue-500 transition"
+              />
+            </div>
+          </div>
+
+          <button
+            id="calculateBtn"
+            type="button"
+            class="bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white rounded-lg p-3 w-full mt-6 transition"
+          >
+            Calculate
+          </button>
+
+          <p
+            id="errorMessage"
+            class="text-red-500 text-sm mt-3 hidden"
+          ></p>
+        </div>
+
+        <!-- Result Section -->
+        <div class="md:col-span-2 border-t md:border-t-0 md:border-l border-black/10 p-5 sm:p-6">
+          <div>
+            <p class="text-sm text-black/50 mb-1">Age</p>
+
+            <h2
+              id="ageResult"
+              class="font-medium text-2xl sm:text-3xl leading-tight"
+            >
+              —
+            </h2>
+          </div>
+
+          <div
+            id="details"
+            class="mt-6 space-y-2 text-sm sm:text-base text-black/70"
+          >
+            <p>or — months</p>
+            <p>or — weeks</p>
+            <p>or — days</p>
+            <p>or — hours</p>
+            <p>or — minutes</p>
+            <p>or — seconds</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  const dobInput = document.querySelector("#dateOfBirth") as HTMLInputElement;
+  const ageAtInput = document.querySelector("#ageAtDate") as HTMLInputElement;
+  const calculateBtn = document.querySelector("#calculateBtn") as HTMLButtonElement;
+  const ageResult = document.querySelector("#ageResult") as HTMLElement;
+  const details = document.querySelector("#details") as HTMLElement;
+  const errorMessage = document.querySelector("#errorMessage") as HTMLElement;
+
+  // Set today's date as the default "Age at the Date of"
+  const today = new Date();
+
+  const formatDateForInput = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  ageAtInput.value = formatDateForInput(today);
+
+  function parseDate(value: string): Date {
+    const [year, month, day] = value.split("-").map(Number);
+
+    return new Date(year, month - 1, day);
+  }
+
+  function calculateAge(birthDate: Date, endDate: Date) {
+    let years = endDate.getFullYear() - birthDate.getFullYear();
+    let months = endDate.getMonth() - birthDate.getMonth();
+    let days = endDate.getDate() - birthDate.getDate();
+
+    if (days < 0) {
+      months--;
+
+      const previousMonth = new Date(
+        endDate.getFullYear(),
+        endDate.getMonth(),
+        0
+      );
+
+      days += previousMonth.getDate();
+    }
+
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    // Total difference
+    const differenceMs = endDate.getTime() - birthDate.getTime();
+
+    const totalDays = Math.floor(
+      differenceMs / (1000 * 60 * 60 * 24)
+    );
+
+    const totalHours = Math.floor(
+      differenceMs / (1000 * 60 * 60)
+    );
+
+    const totalMinutes = Math.floor(
+      differenceMs / (1000 * 60)
+    );
+
+    const totalSeconds = Math.floor(
+      differenceMs / 1000
+    );
+
+    const totalMonths = years * 12 + months;
+
+    const totalWeeks = Math.floor(totalDays / 7);
+    const remainingDays = totalDays % 7;
+
+    return {
+      years,
+      months,
+      days,
+      totalMonths,
+      totalWeeks,
+      remainingDays,
+      totalDays,
+      totalHours,
+      totalMinutes,
+      totalSeconds,
+    };
+  }
+
+  function calculate() {
+    errorMessage.classList.add("hidden");
+    errorMessage.textContent = "";
+
+    if (!dobInput.value || !ageAtInput.value) {
+      errorMessage.textContent = "Please select both dates.";
+      errorMessage.classList.remove("hidden");
+      return;
+    }
+
+    const birthDate = parseDate(dobInput.value);
+    const endDate = parseDate(ageAtInput.value);
+
+    if (birthDate > endDate) {
+      errorMessage.textContent =
+        "Date of birth cannot be after the selected date.";
+      errorMessage.classList.remove("hidden");
+      return;
+    }
+
+    const age = calculateAge(birthDate, endDate);
+
+    ageResult.textContent =
+      `${age.years} ${age.years === 1 ? "year" : "years"} ` +
+      `${age.months} ${age.months === 1 ? "month" : "months"} ` +
+      `${age.days} ${age.days === 1 ? "day" : "days"}`;
+
+    details.innerHTML = `
+      <p>
+        or ${age.totalMonths.toLocaleString()} 
+        ${age.totalMonths === 1 ? "month" : "months"}
+      </p>
+
+      <p>
+        or ${age.totalWeeks.toLocaleString()} weeks
+        ${age.remainingDays} ${age.remainingDays === 1 ? "day" : "days"}
+      </p>
+
+      <p>
+        or ${age.totalDays.toLocaleString()} days
+      </p>
+
+      <p>
+        or ${age.totalHours.toLocaleString()} hours
+      </p>
+
+      <p>
+        or ${age.totalMinutes.toLocaleString()} minutes
+      </p>
+
+      <p>
+        or ${age.totalSeconds.toLocaleString()} seconds
+      </p>
+    `;
+  }
+
+  calculateBtn.addEventListener("click", calculate);
+</script>
